@@ -1,0 +1,22 @@
+{
+    "configurations": [
+        {
+            "name": "Mac",
+            "includePath": [
+                "${workspaceFolder}/**"
+            ],
+            "defines": [],
+            "compilerPath": "/usr/bin/clang",
+            "cStandard": "c17",
+            "cppStandard": "c++14",
+            "intelliSenseMode": "macos-clang-arm64",
+            "compilerArgs": [
+                "-I/opt/homebrew/Cellar/glfw/3.4/include",
+                "-L/opt/homebrew/Cellar/glfw/3.4/lib",
+                "-lglfw",
+                "-framework OpenGL"
+            ]
+        }
+    ],
+    "version": 4
+}
