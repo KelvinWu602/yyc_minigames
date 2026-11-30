@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Photobooth . Technology Week</title>
+  <style>
+    :root {
+      --bg-deep: #050814;
+      --panel-bg: rgba(15, 23, 42, 0.72);
+      --panel-border: rgba(56, 189, 248, 0.25);
+      --cyan: #38bdf8;
+      --blue: #3b82f6;
+      --purple: #8b5cf6;
+      --emerald: #10b981;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+    }
+
+    /* 科技感背景：網格 + 霓虹光暈 */
+    body {
+      background-image:
+        radial-gradient(circle at 15% 20%, rgba(56, 189, 248, 0.16), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.18), transparent 45%),
+        linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 頂部 Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      background: rgba(5, 8, 20, 0.78);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.2);
+      box-shadow: 0 4px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 12px var(--cyan), 0 0 24px var(--cyan);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.85); }
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      background: linear-gradient(90deg, #e0f2fe 0%, #38bdf8 50%, #a78bfa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn-ghost {
+      background: rgba(30, 41, 59, 0.7);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--cyan);
+      color: #fff;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.3);
+    }
+
+    /* 主內容區：左預覽、右操作 */
+    .main-stage {
+      flex: 1;
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 32px 24px 40px;
+      display: grid;
+      grid-template-columns: 1fr 420px;
+      gap: 36px;
+      align-items: center;
+    }
+
+    @media (max-width: 900px) {
+      .main-stage {
+        grid-template-columns: 1fr;
+        gap: 24px;
+        padding: 20px 16px 32px;
+      }
+    }
+
+    /* 左側：4R 相片展示台 */
+    .preview-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .frame-glow {
+      padding: 10px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.35), rgba(139, 92, 246, 0.35));
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.18), 0 20px 50px rgba(0, 0, 0, 0.6);
+      width: 100%;
+      max-width: 390px;
+      transition: max-width 0.25s ease;
+    }
+
+    .frame-glow.landscape {
+      max-width: 500px;
+    }
+
+    .photo-frame {
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      background: #ffffff;
+      color: #111827;
+      border-radius: 8px;
+      padding: 16px 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .photo-frame.landscape {
+      aspect-ratio: 3 / 2;
+    }
+
+    .photo-box {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: #0f172a;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: #64748b;
+      font-size: 14px;
+      text-align: center;
+      padding: 16px;
+    }
+
+    .photo-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .frame-footer {
+      height: 30px;
+      flex-shrink: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      background: #ffffff;
+    }
+
+    .frame-footer span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .badge {
+      background: #dbeafe;
+      color: #1d4ed8;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* 右側：用戶操作控制台 */
+    .console-card {
+      background: var(--panel-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--panel-border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .step-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--cyan);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    textarea, input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(2, 6, 23, 0.75);
+      color: #f8fafc;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    textarea:focus, input:focus, select:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    textarea#prompt {
+      min-height: 110px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    /* 快捷風格標籤 */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #bae6fd;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .chip:hover {
+      background: rgba(56, 189, 248, 0.25);
+      color: #fff;
+      transform: translateY(-1px);
+    }
+
+    /* 科技感按鈕 */
+    .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      box-shadow: none !important;
+    }
+
+    .btn-camera {
+      width: 100%;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(124, 58, 237, 0.38);
+    }
+    .btn-camera:hover:not(:disabled) {
+      box-shadow: 0 8px 26px rgba(124, 58, 237, 0.55);
+    }
+
+    .btn-generate {
+      width: 100%;
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff;
+      box-shadow: 0 6px 22px rgba(37, 99, 235, 0.42);
+    }
+    .btn-generate:hover:not(:disabled) {
+      box-shadow: 0 8px 28px rgba(56, 189, 248, 0.55);
+    }
+
+    .btn-print {
+      width: 100%;
+      background: linear-gradient(135deg, #059669, #0d9488);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+    }
+    .btn-print:hover:not(:disabled) {
+      box-shadow: 0 8px 26px rgba(16, 185, 129, 0.5);
+    }
+
+    .btn-secondary {
+      background: rgba(51, 65, 85, 0.85);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .status-bar {
+      min-height: 20px;
+      font-size: 13px;
+      color: #7dd3fc;
+      background: rgba(2, 6, 23, 0.5);
+      border: 1px solid rgba(56, 189, 248, 0.15);
+      border-radius: 10px;
+      padding: 10px 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    /* 攝像頭取景面板 */
+    .cam-panel {
+      display: none;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(2, 6, 23, 0.9);
+      border: 1px solid rgba(139, 92, 246, 0.45);
+    }
+    .cam-panel.active { display: block; }
+    .cam-stage {
+      position: relative;
+      width: 100%;
+      max-width: 240px;
+      margin: 0 auto;
+      aspect-ratio: 2 / 3;
+      background: #000;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .cam-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .cam-guide {
+      position: absolute;
+      inset: 10px;
+      border: 1.5px dashed rgba(56, 189, 248, 0.75);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .cam-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .cam-actions .btn {
+      padding: 9px 12px;
+      font-size: 13px;
+      flex: 1;
+    }
+
+    /* 系統設定彈窗（管理員用，預設隱藏） */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #0f172a;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .modal-header h2 { margin: 0; font-size: 17px; color: #e0f2fe; }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 12px 0 5px;
+    }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .hint { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+    /* 列印樣式：只保留相片框，強制單頁、不透出背景介面 */
+    @media print {
+      @page {
+        margin: 5mm;
+        size: auto;
+      }
+      html, body {
+        width: 100% !important;
+        height: auto !important;
+        max-height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+        background-image: none !important;
+        overflow: hidden !important;
+      }
+      .site-header, .console-card, .modal-backdrop {
+        display: none !important;
+      }
+      .main-stage, .preview-stage, .frame-glow {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      #printArea {
+        width: 90mm !important;
+        height: 135mm !important;
+        max-width: 100% !important;
+        max-height: 265mm !important;
+        margin: 0 auto !important;
+        padding: 4mm 4mm 3mm !important;
+        gap: 2.5mm !important;
+        border-radius: 2mm !important;
+        box-shadow: none !important;
+        border: 0.4mm solid #e2e8f0 !important;
+        background: #ffffff !important;
+        aspect-ratio: auto !important;
+        page-break-inside: avoid !important;
+        break-inside: avoid !important;
+        page-break-after: avoid !important;
+        break-after: avoid !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      #printArea.landscape {
+        width: 135mm !important;
+        height: 90mm !important;
+      }
+      .frame-footer {
+        height: 7.5mm !important;
+        font-size: 3.2mm !important;
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      .badge {
+        font-size: 2.8mm !important;
+        padding: 0.6mm 2.2mm !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 頂部 Header -->
+  <header class="site-header">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1 class="brand-title">AI Photobooth . Technology Week</h1>
+    </div>
+    <div class="header-actions">
+      <button id="openSettingsBtn" type="button" class="btn-ghost">⚙️ 系統設定</button>
+    </div>
+  </header>
+
+  <!-- 主舞台：左 4R 預覽、右操作控制台 -->
+  <main class="main-stage">
+    <section class="preview-stage">
+      <div id="frameGlow" class="frame-glow">
+        <div id="printArea" class="photo-frame">
+          <div id="photoBox" class="photo-box">
+            <div>尚未拍攝或生成相片</div>
+            <div style="font-size:12px; color:#475569;">點擊右側「拍照」或輸入 Prompt 開始</div>
+          </div>
+          <div class="frame-footer">
+            <span id="footerLabel">AI Photobooth . Technology Week</span>
+            <span class="badge">4R</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="console-card">
+      <!-- 步驟 1：拍照 -->
+      <div>
+        <div class="step-label">
+          <span>STEP 01 · 拍攝人像（選填）</span>
+        </div>
+        <button id="openCamBtn" type="button" class="btn btn-camera">📷 開啟鏡頭拍照</button>
+
+        <div id="camPanel" class="cam-panel" style="margin-top: 12px;">
+          <div class="cam-stage">
+            <video id="camVideo" autoplay playsinline muted></video>
+            <div class="cam-guide"></div>
+          </div>
+          <div class="cam-actions">
+            <button id="snapBtn" type="button" class="btn btn-generate">拍下照片</button>
+            <button id="switchCamBtn" type="button" class="btn btn-secondary">切換鏡頭</button>
+            <button id="closeCamBtn" type="button" class="btn btn-secondary">取消</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 步驟 2：輸入 Prompt -->
+      <div>
+        <div class="step-label">
+          <span>STEP 02 · 輸入創意 Prompt</span>
+        </div>
+        <textarea id="prompt" placeholder="描述你想變成的風格或場景，例如：賽博龐克霓虹城市中的未來太空人，電影級光影..."></textarea>
+        <div class="chips">
+          <span class="chip" data-prompt="Cyberpunk futuristic portrait, glowing neon city background, cinematic lighting, ultra detailed">賽博龐克</span>
+          <span class="chip" data-prompt="Astronaut in a futuristic space station looking at Earth, sci-fi movie still, high detail">未來太空人</span>
+          <span class="chip" data-prompt="Japanese anime style portrait, vibrant futuristic Tokyo night, Studio Ghibli meets sci-fi">動漫科技風</span>
+          <span class="chip" data-prompt="3D Pixar style cute futuristic robotics engineer in a high-tech lab, soft studio lighting">3D 動畫風</span>
+        </div>
+      </div>
+
+      <!-- 步驟 3：生成與打印 -->
+      <div>
+        <div class="step-label">
+          <span>STEP 03 · 生成與打印</span>
+        </div>
+        <div class="action-grid">
+          <button id="generateBtn" type="button" class="btn btn-generate">✨ 生成相片</button>
+          <button id="printBtn" type="button" class="btn btn-print" disabled>🖨️ 打印</button>
+        </div>
+      </div>
+
+      <div id="status" class="status-bar">準備就緒，請先拍照或輸入 Prompt。</div>
+    </section>
+  </main>
+
+  <!-- 管理員系統設定彈窗（一般用戶不需理會） -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⚙️ 系統與 API 設定（管理員）</h2>
+        <button id="closeSettingsBtn" type="button" class="btn-ghost">關閉</button>
+      </div>
+
+      <label class="field-label">API Endpoint</label>
+      <input id="endpoint" type="text" value="https://api.x.ai/v1/images/edits" />
+      <div class="hint">文生圖：<code>/v1/images/generations</code>；圖生圖/編輯：<code>/v1/images/edits</code></div>
+
+      <label class="field-label">API Key（留空則使用程式內 DEFAULT_API_KEY）</label>
+      <input id="apiKey" type="password" placeholder="輸入臨時覆蓋 Key..." />
+
+      <label class="field-label">Model 名稱</label>
+      <input id="model" type="text" value="grok-imagine-image" />
+
+      <div class="grid-3">
+        <div>
+          <label class="field-label">4R 比例</label>
+          <select id="aspectRatio">
+            <option value="2:3" selected>2:3 直式</option>
+            <option value="3:2">3:2 橫式</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">解析度</label>
+          <select id="resolution">
+            <option value="1k" selected>1k</option>
+            <option value="2k">2k</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label">品質</label>
+          <select id="quality">
+            <option value="low" selected>low</option>
+            <option value="medium">medium</option>
+            <option value="auto">auto</option>
+          </select>
+        </div>
+      </div>
+
+      <label class="field-label">手動上傳來源圖（自動裁剪 2:3）</label>
+      <input id="refImage" type="file" accept="image/*" />
+
+      <label class="field-label">或公開圖片 URL（選填）</label>
+      <input id="refUrl" type="text" placeholder="https://example.com/source.jpg" />
+
+      <label class="field-label">相框底部文字</label>
+      <input id="footerText" type="text" value="AI Photobooth . Technology Week" />
+
+      <div style="margin-top: 16px; display: flex; gap: 10px;">
+        <button id="downloadBtn" type="button" class="btn btn-secondary" style="flex:1;" disabled>下載相片</button>
+        <button id="saveCloseBtn" type="button" class="btn btn-generate" style="flex:1;">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 在這裡直接填入你的 API Key（本地使用）
+    const DEFAULT_API_KEY = "DEFAULT_API_KEY";
+
+    const $ = (id) => document.getElementById(id);
+    let refDataUri = "";
+    let camStream = null;
+    let facingMode = "user";
+
+    function getActiveApiKey() {
+      const inputVal = $("apiKey").value.trim();
+      return inputVal || DEFAULT_API_KEY.trim();
+    }
+
+    // 設定彈窗開關
+    const toggleModal = (open) => $("settingsModal").classList.toggle("open", open);
+    $("openSettingsBtn").addEventListener("click", () => toggleModal(true));
+    $("closeSettingsBtn").addEventListener("click", () => toggleModal(false));
+    $("saveCloseBtn").addEventListener("click", () => toggleModal(false));
+    $("settingsModal").addEventListener("click", (e) => {
+      if (e.target === $("settingsModal")) toggleModal(false);
+    });
+
+    // 快捷 Prompt 標籤
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        $("prompt").value = chip.dataset.prompt;
+        $("prompt").focus();
+      });
+    });
+
+    // 同步 4R 直式 / 橫式
+    function sync4RFrame() {
+      const isLandscape = $("aspectRatio").value === "3:2";
+      $("printArea").classList.toggle("landscape", isLandscape);
+      $("frameGlow").classList.toggle("landscape", isLandscape);
+    }
+    $("aspectRatio").addEventListener("change", sync4RFrame);
+    sync4RFrame();
+
+    $("footerText").addEventListener("input", (e) => {
+      $("footerLabel").textContent = e.target.value || "AI Photobooth . Technology Week";
+    });
+
+    function cropTo2By3DataUri(source, srcW, srcH, targetWidth = 800, quality = 0.88) {
+      const targetRatio = 2 / 3;
+      const srcRatio = srcW / srcH;
+      let cropW = srcW, cropH = srcH, sx = 0, sy = 0;
+
+      if (srcRatio > targetRatio) {
+        cropW = srcH * targetRatio;
+        sx = (srcW - cropW) / 2;
+      } else {
+        cropH = srcW / targetRatio;
+        sy = (srcH - cropH) / 2;
+      }
+
+      const outW = Math.min(targetWidth, Math.round(cropW));
+      const outH = Math.round(outW * 1.5);
+      const canvas = document.createElement("canvas");
+      canvas.width = outW;
+      canvas.height = outH;
+      canvas.getContext("2d").drawImage(source, sx, sy, cropW, cropH, 0, 0, outW, outH);
+      return canvas.toDataURL("image/jpeg", quality);
+    }
+
+    function fileToCropped2By3DataUri(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => resolve(cropTo2By3DataUri(img, img.naturalWidth, img.naturalHeight));
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderPreviewImage(src) {
+      $("photoBox").innerHTML = `<img id="resultImg" src="${src}" alt="相片預覽" />`;
+      $("printBtn").disabled = false;
+      $("downloadBtn").disabled = false;
+    }
+
+    async function startCamera() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        $("status").textContent = "目前環境不支援攝像頭（需 HTTPS 或 localhost）。";
+        return;
+      }
+      stopCamera();
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode, width: { ideal: 1280 }, height: { ideal: 1280 } },
+          audio: false
+        });
+        $("camVideo").srcObject = camStream;
+        $("camPanel").classList.add("active");
+        $("status").textContent = "鏡頭已開啟，請對準框線後按「拍下照片」。";
+      } catch (err) {
+        $("status").textContent = "無法開啟攝像頭：" + err.message;
+      }
+    }
+
+    function stopCamera() {
+      if (camStream) {
+        camStream.getTracks().forEach((t) => t.stop());
+        camStream = null;
+      }
+      $("camVideo").srcObject = null;
+      $("camPanel").classList.remove("active");
+    }
+
+    $("openCamBtn").addEventListener("click", startCamera);
+    $("closeCamBtn").addEventListener("click", stopCamera);
+    $("switchCamBtn").addEventListener("click", async () => {
+      facingMode = facingMode === "user" ? "environment" : "user";
+      await startCamera();
+    });
+
+    async function runGenerate() {
+      const endpoint = $("endpoint").value.trim();
+      const apiKey = getActiveApiKey();
+      const model = $("model").value.trim();
+      const aspectRatio = $("aspectRatio").value;
+      const resolution = $("resolution").value;
+      const quality = $("quality").value;
+      const prompt = $("prompt").value.trim();
+      const manualUrl = $("refUrl").value.trim();
+      const imageSource = refDataUri || manualUrl;
+
+      if (!apiKey || apiKey === "YOUR_XAI_API_KEY_HERE") {
+        $("status").textContent = "尚未設定 API Key，請點擊右上角「⚙️ 系統設定」或於程式內填入 DEFAULT_API_KEY。";
+        return;
+      }
+      if (!prompt) {
+        $("status").textContent = "請先輸入 Prompt 或點選一個快捷風格標籤。";
+        $("prompt").focus();
+        return;
+      }
+
+      $("generateBtn").disabled = true;
+      $("generateBtn").textContent = "⏳ 生成中...";
+      $("status").textContent = "正在運算 AI 影像，請稍候...";
+
+      try {
+        const body = { model, prompt, aspect_ratio: aspectRatio, resolution, quality };
+        if (imageSource) {
+          body.image = { url: imageSource, type: "image_url" };
+        }
+
+        const res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${apiKey}`
+          },
+          body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error?.message || data.message || JSON.stringify(data));
+        }
+
+        const item = data?.data?.[0] || data?.images?.[0] || {};
+        const imgSrc = item.url || (item.b64_json ? `data:image/png;base64,${item.b64_json}` : "");
+        if (!imgSrc) throw new Error("回傳中找不到圖片資料");
+
+        renderPreviewImage(imgSrc);
+        $("status").textContent = "✨ 相片生成完成！現在可以直接點擊「打印」。";
+      } catch (err) {
+        $("status").textContent = "生成失敗：" + err.message;
+      } finally {
+        $("generateBtn").disabled = false;
+        $("generateBtn").textContent = "✨ 生成相片";
+      }
+    }
+
+    $("snapBtn").addEventListener("click", () => {
+      const video = $("camVideo");
+      if (!video.videoWidth || !video.videoHeight) return;
+      const cropped = cropTo2By3DataUri(video, video.videoWidth, video.videoHeight);
+      refDataUri = cropped;
+      stopCamera();
+      renderPreviewImage(cropped);
+      $("status").textContent = "已拍攝人像！請輸入或選擇 Prompt 後按「生成相片」。";
+    });
+
+    $("refImage").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      refDataUri = await fileToCropped2By3DataUri(file);
+      renderPreviewImage(refDataUri);
+      $("status").textContent = "已載入來源圖片。";
+    });
+
+    $("generateBtn").addEventListener("click", runGenerate);
+
+    $("printBtn").addEventListener("click", () => {
+      if (!$("resultImg")) return;
+      window.print();
+    });
+
+    $("downloadBtn").addEventListener("click", () => {
+      const img = $("resultImg");
+      if (!img || !img.naturalWidth || !img.naturalHeight) return;
+      const isLandscape = $("aspectRatio").value === "3:2";
+      const canvas = document.createElement("canvas");
+      canvas.width = isLandscape ? 1200 : 800;
+      canvas.height = isLandscape ? 800 : 1200;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const padX = 28, padTop = 28, footerSpace = 64;
+      const boxW = canvas.width - padX * 2;
+      const boxH = canvas.height - padTop - footerSpace;
+
+      try {
+        ctx.drawImage(img, padX, padTop, boxW, boxH);
+        ctx.fillStyle = "#1e3a8a";
+        ctx.font = "bold 24px sans-serif";
+        ctx.fillText($("footerLabel").textContent, padX, canvas.height - 20);
+
+        const link = document.createElement("a");
+        link.download = `ai-photobooth-4r-${Date.now()}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      } catch (e) {
+        $("status").textContent = "無法直接合併下載，請改用「打印」。";
+      }
+    });
+
+    window.addEventListener("beforeunload", stopCamera);
+  </script>
+</body>
+</html>
