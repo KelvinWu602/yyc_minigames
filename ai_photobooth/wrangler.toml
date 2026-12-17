@@ -1,0 +1,10 @@
+name = "yyc-ai-photobooth"
+pages_build_output_dir = "./public"
+compatibility_date = "2025-01-01"
+
+[vars]
+PHOTO_TTL_SECONDS = "86400"
+
+[[kv_namespaces]]
+binding = "PHOTOS"
+id = "6b438b8c2a0c450790b9727b993be317"
